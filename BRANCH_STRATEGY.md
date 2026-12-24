@@ -107,7 +107,7 @@ git push origin gh-pages
 6. `npm run build`
 7. （`gh-pages`のみ）GitHub Pagesへデプロイ
 
-実行環境: Node.js 22
+実行環境: Node.js 24
 
 ### 各ブランチでのビルド目的
 
