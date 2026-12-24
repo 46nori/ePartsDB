@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10  # 通常は1分程度。停止したまま後続のデプロイを待たせないため
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,6 +62,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: build-and-deploy
     # gh-pagesブランチからのプッシュのみデプロイ実行
     if: github.ref == 'refs/heads/gh-pages'
