@@ -8,6 +8,9 @@ interface SampleData {
   parts: PartWithInventory[];
 }
 
+/** キーワードを部分一致の LIKE パターンにする（% と _ は通常の文字として扱う） */
+const toLikePattern = (keyword: string) => `%${keyword.trim().replace(/[\\%_]/g, '\\$&')}%`;
+
 export class DatabaseManager {
   private hasChanges = false;
   private sampleData: SampleData | null = null;
@@ -197,13 +200,13 @@ export class DatabaseManager {
         // カテゴリとキーワード両方
         query = baseQuery + `
           WHERE p.category_id = ? AND (
-            p.name LIKE ? OR 
-            p.part_number LIKE ? OR 
-            p.manufacturer LIKE ? OR 
-            p.description LIKE ?
+            p.name LIKE ? ESCAPE '\\' OR 
+            p.part_number LIKE ? ESCAPE '\\' OR 
+            p.manufacturer LIKE ? ESCAPE '\\' OR 
+            p.description LIKE ? ESCAPE '\\'
           ) ORDER BY p.name
         `;
-        const searchTerm = `%${keyword.trim()}%`;
+        const searchTerm = toLikePattern(keyword);
         params = [categoryId, searchTerm, searchTerm, searchTerm, searchTerm];
       } else if (categoryId) {
         // カテゴリのみ
@@ -213,13 +216,13 @@ export class DatabaseManager {
         // キーワードのみ
         query = baseQuery + `
           WHERE (
-            p.name LIKE ? OR 
-            p.part_number LIKE ? OR 
-            p.manufacturer LIKE ? OR 
-            p.description LIKE ?
+            p.name LIKE ? ESCAPE '\\' OR 
+            p.part_number LIKE ? ESCAPE '\\' OR 
+            p.manufacturer LIKE ? ESCAPE '\\' OR 
+            p.description LIKE ? ESCAPE '\\'
           ) ORDER BY p.name
         `;
-        const searchTerm = `%${keyword.trim()}%`;
+        const searchTerm = toLikePattern(keyword);
         params = [searchTerm, searchTerm, searchTerm, searchTerm];
       } else {
         // 条件なし（全件）
@@ -492,11 +495,8 @@ export class DatabaseManager {
    */
   async downloadDatabase(): Promise<boolean> {
     if (this.useSampleData) {
-      // サンプルデータモードでは実際のダウンロードはできないが、
-      // 変更フラグをリセットして同期済み状態にする
-      this.hasChanges = false;
-      devLog('サンプルデータモードで変更フラグをリセットしました（同期完了扱い）');
-      return true;
+      console.warn('サンプルデータのため、データベースを保存できません');
+      return false;
     }
 
     const db = this.db;

@@ -5,9 +5,32 @@ import { X, Plus } from 'lucide-react';
 interface PartAddModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAdd: (newPart: Omit<PartWithInventory, 'id' | 'created_at'>) => void;
+  onAdd: (newPart: Omit<PartWithInventory, 'id' | 'created_at'>) => boolean; // 成功したら true
   categories: Array<{ id: number; name: string }>;
 }
+
+const EMPTY_FORM: Omit<PartWithInventory, 'id' | 'created_at'> = {
+  name: '',
+  category_id: 0,
+  manufacturer: '',
+  part_number: '',
+  package: '',
+  voltage_rating: '',
+  current_rating: '',
+  power_rating: '',
+  tolerance: '',
+  logic_family: '',
+  description: '',
+  datasheet_url: '',
+  quantity: 0,
+  location: '',
+  purchase_date: '',
+  shop: '',
+  shop_url: '',
+  price_per_unit: 0,
+  currency: 'JPY',
+  memo: ''
+};
 
 export const PartAddModal: React.FC<PartAddModalProps> = ({
   isOpen,
@@ -15,28 +38,7 @@ export const PartAddModal: React.FC<PartAddModalProps> = ({
   onAdd,
   categories
 }) => {
-  const [formData, setFormData] = useState<Omit<PartWithInventory, 'id' | 'created_at'>>({
-    name: '',
-    category_id: 0,
-    manufacturer: '',
-    part_number: '',
-    package: '',
-    voltage_rating: '',
-    current_rating: '',
-    power_rating: '',
-    tolerance: '',
-    logic_family: '',
-    description: '',
-    datasheet_url: '',
-    quantity: 0,
-    location: '',
-    purchase_date: '',
-    shop: '',
-    shop_url: '',
-    price_per_unit: 0,
-    currency: 'JPY',
-    memo: ''
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   if (!isOpen) return null;
 
@@ -56,30 +58,11 @@ export const PartAddModal: React.FC<PartAddModalProps> = ({
       return;
     }
 
-    onAdd(formData);
+    // 失敗時は入力内容を残し、やり直せるようにする
+    if (!onAdd(formData)) return;
     
     // フォームをリセット
-    setFormData({
-      name: '',
-      category_id: 0,
-      manufacturer: '',
-      part_number: '',
-      package: '',
-      voltage_rating: '',
-      current_rating: '',
-      power_rating: '',
-      tolerance: '',
-      logic_family: '',
-      description: '',
-      datasheet_url: '',
-      quantity: 0,
-      location: '',
-      purchase_date: '',
-      shop: '',
-      price_per_unit: 0,
-      currency: 'JPY',
-      memo: ''
-    });
+    setFormData(EMPTY_FORM);
     
     onClose();
   };
