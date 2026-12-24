@@ -14,7 +14,7 @@ schema.sql
 |----------------------|--------------------|
 | empty-eparts.db      | 空   　　　 　　　　　|
 | category-eparts.db   | カテゴリデータだけ存在 |
-| sample-eparts.db     | 340個程度のサンプル（gh-pages更新時に同期） |
+| sample-eparts.db     | 449個のサンプル（2025年7月時点の実データ） |
 
 ### 空DBの生成例
 
