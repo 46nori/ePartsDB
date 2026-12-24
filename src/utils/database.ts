@@ -13,6 +13,7 @@ export class DatabaseManager {
   private sampleData: SampleData | null = null;
   private useSampleData = true;
   private db?: any; // sql.js Database instance
+  private savedData?: Uint8Array; // 取り消し時に戻す内容（読み込み時または最後に同期した時点）
 
   /**
    * データベースを初期化する
@@ -51,6 +52,7 @@ export class DatabaseManager {
       // データベースの内容を確認
       this.verifyDatabase(db);
       this.db = db;
+      this.savedData = uint8Array;
       devLog('データベース読み込み完了');
       
     } catch (error) {
@@ -524,6 +526,7 @@ export class DatabaseManager {
           await writableStream.close();
           
           devLog('ファイル保存が完了しました');
+          this.savedData = data;
           this.hasChanges = false;
           return true;
           
@@ -562,6 +565,7 @@ export class DatabaseManager {
               // ファイル保存ダイアログでのキャンセルは発生しない
               // ダウンロード開始が成功したら変更フラグをリセット
               devLog('ダウンロードが完了しました（従来方式）');
+              this.savedData = data;
               this.hasChanges = false;
               resolve(true);
             }, 500); // 500ms待機
@@ -580,7 +584,7 @@ export class DatabaseManager {
   }
 
   /**
-   * データベースを元の状態にリセットする
+   * データベースを最後に同期した状態（未同期なら読み込み時の状態）に戻す
    */
   async resetDatabase(): Promise<void> {
     if (this.useSampleData) {
@@ -590,7 +594,13 @@ export class DatabaseManager {
     }
 
     try {
-      await this.loadDatabase();
+      if (!this.savedData) {
+        throw new Error('復元元のデータがありません');
+      }
+      const SQL = await getSqlJs();
+      const db = new SQL.Database(this.savedData);
+      this.db?.close();
+      this.db = db;
       this.hasChanges = false;
     } catch (error) {
       console.error('データベースリセットエラー:', error);
