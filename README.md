@@ -290,7 +290,7 @@ git push --tags  # タグもプッシュ
 5. `npm test`
 6. `npm run build`
 
-実行環境は Node.js 22。
+実行環境は Node.js 24。ローカルでも同じ版を使う。
 
 ## データベース
 

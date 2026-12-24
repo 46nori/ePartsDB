@@ -53,4 +53,4 @@ ePartsDBは、電子パーツの在庫を管理するためのWebアプリケー
 - `npm run build` - 本番ビルド
 
 ### CI
-プッシュ時に lint・test・build を実行（Node.js 22）。デプロイは `gh-pages` のみ。
+プッシュ時に lint・test・build を実行（Node.js 24）。デプロイは `gh-pages` のみ。
