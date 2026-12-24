@@ -26,7 +26,7 @@
 ### 技術スタック
 
 - **フロントエンド**: React 18 + TypeScript + Vite 6
-- **データベース**: SQLite + sql.js 1.14（npmパッケージからWASMをバンドル）
+- **データベース**: SQLite + sql.js 1.17（npmパッケージからWASMをバンドル）
 - **スタイリング**: Tailwind CSS 3
 - **アイコン**: Lucide React 1.x
 - **テスト**: Vitest（DB互換性テスト）
@@ -297,7 +297,7 @@ git push --tags  # タグもプッシュ
 - **ファイル**: `public/database/eparts.db`（1箇所で管理）
 - **スキーマ**: categories, parts, inventory
 - **詳細**: `URS/schema.sql` を参照
-- **sql.js**: npmパッケージ（`~1.14.1`）からWASMをバンドル。CDNは使用しない
+- **sql.js**: npmパッケージ（`~1.17.0`、SQLite 3.54.1）からWASMをバンドル。CDNは使用しない
 - **テスト**: `tests/database/` で読み込み・スキーマ・ラウンドトリップ・取り消し・本番DBとの互換性を、`tests/scripts/` でDB保護スクリプトを検証
 
 ### developブランチでのDB運用
