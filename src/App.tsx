@@ -46,6 +46,19 @@ function App() {
     initApp();
   }, [dbManager]);
 
+  // 未同期の変更があるままページを離れようとしたら警告する
+  useEffect(() => {
+    if (!hasChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = ''; // 古いブラウザ向け
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasChanges]);
+
   const loadData = () => {
     setCategories(dbManager.getCategories());
     // 初期状態では結果を表示しない
@@ -152,7 +165,7 @@ function App() {
   };
 
   const handleUndo = async () => {
-    if (window.confirm('すべての変更を取り消してもよろしいですか？')) {
+    if (window.confirm('最後に同期（ダウンロード）した後の変更をすべて取り消してもよろしいですか？')) {
       await dbManager.resetDatabase();
       setCategories(dbManager.getCategories()); // カテゴリのみ更新
       refreshSearchResults(); // 検索結果を維持して再取得

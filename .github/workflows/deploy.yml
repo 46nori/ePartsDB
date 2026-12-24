@@ -38,7 +38,11 @@ jobs:
       - name: Run lint
         run: npm run lint
 
-      - name: Fetch gh-pages for DB sync test
+      - name: Verify DB was not changed by a merge
+        if: github.ref == 'refs/heads/gh-pages'
+        run: bash scripts/check-db-merge.sh
+
+      - name: Fetch gh-pages for DB compatibility test
         run: git fetch origin gh-pages
 
       - name: Run tests

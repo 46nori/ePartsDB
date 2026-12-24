@@ -37,7 +37,7 @@
 
 - **総コード行数**: 約3,000行（TypeScript/React）
 - **コンポーネント数**: 7個（React TSX）
-- **自動テスト**: 9件（DB読み込み・スキーマ・ラウンドトリップ等）
+- **自動テスト**: 18件（DB読み込み・スキーマ・ラウンドトリップ・DB保護等）
 - **対応ブラウザ**: Chrome, Safari, Firefox, Edge
 
 ## 使い方
@@ -138,26 +138,32 @@ npm run dev
 
 ```bash
 git checkout gh-pages
-# ローカルでデータを編集し、DBをダウンロード
-cp ~/Downloads/eparts.db public/database/eparts.db
+npm run dev        # ローカルでデータを編集し、「同期」でDBをダウンロード
+npm run import:db  # ダウンロードしたDBを検査して取り込む
 git add public/database/eparts.db
 git commit -m "在庫データ更新"
 git push origin gh-pages  # 自動デプロイ
 ```
 
+> **重要**: 在庫の編集は必ず`gh-pages`ブランチで行ってください。他のブランチのDBは古いため、それを元に編集したDBを取り込むと在庫データが失われます。
+
+`npm run import:db`は、`~/Downloads`にある最新の`eparts*.db`について件数の増減を表示し、確認後に取り込みます。壊れたDBや、古いDBを元に編集したと判定できるDBは拒否します。取り込み前のDBは`.db-backup/`に残ります。ファイルを指定する場合は`npm run import:db -- <ファイル>`とします。
+
 ### 最新機能の取り込み
 
 ```bash
 git checkout gh-pages
-git merge main  # 最新機能を取り込み（DBは自動保護）
+npm run merge:release  # mainの最新機能を取り込み（DBはgh-pages側を維持）
 git push origin gh-pages  # 自動デプロイ
 ```
+
+> **重要**: `git merge main`を直接実行しないでください。`main`側だけがDBを変更していると、警告なしで在庫データが上書きされます（`.gitattributes`の`merge=ours`では防げません）。誤って上書きした場合は、CIがデプロイ前に検出して停止します。
 
 ### データ更新フロー
 
 1. ローカルモードでデータを編集
 2. 「同期（ダウンロード）」ボタンで更新されたeparts.dbをダウンロード
-3. ダウンロードしたeparts.dbを`public/database/eparts.db`に配置
+3. `npm run import:db`で`public/database/eparts.db`に取り込み
 4. Gitでコミット・プッシュ
 5. 次回のGitHub Pagesデプロイ時にリモートモードへ反映
 
@@ -218,10 +224,12 @@ git push origin main
 | `npm run dev` | 開発サーバー起動 |
 | `npm run build` | 本番ビルド |
 | `npm run preview` | ビルド結果のプレビュー |
-| `npm test` | VitestでDB互換性テストを実行 |
+| `npm test` | VitestでDB互換性・DB保護のテストを実行 |
 | `npm run test:watch` | テストをウォッチモードで実行 |
 | `npm run lint` | ESLintを実行 |
-| `npm run sync:db` | `gh-pages`ブランチから`eparts.db`を同期 |
+| `npm run sync:db` | `gh-pages`ブランチから`eparts.db`を同期（`gh-pages`以外で使用） |
+| `npm run import:db` | ダウンロードしたDBを検査して取り込む（`gh-pages`専用） |
+| `npm run merge:release` | DBを維持したまま`main`を取り込む（`gh-pages`専用） |
 
 ### mainブランチでのリリース手順
 
@@ -277,9 +285,10 @@ git push --tags  # タグもプッシュ
 
 1. `npm ci`
 2. `npm run lint`
-3. `git fetch origin gh-pages:gh-pages`（DB同期テスト用）
-4. `npm test`
-5. `npm run build`
+3. DBがマージで書き換わっていないかの検査（`gh-pages`のみ）
+4. `git fetch origin gh-pages`（DB互換性テスト用）
+5. `npm test`
+6. `npm run build`
 
 実行環境は Node.js 22。
 
@@ -289,15 +298,17 @@ git push --tags  # タグもプッシュ
 - **スキーマ**: categories, parts, inventory
 - **詳細**: `URS/schema.sql` を参照
 - **sql.js**: npmパッケージ（`~1.14.1`）からWASMをバンドル。CDNは使用しない
-- **テスト**: `tests/database/` で読み込み・スキーマ・ラウンドトリップ・gh-pages同期を検証
+- **テスト**: `tests/database/` で読み込み・スキーマ・ラウンドトリップ・取り消し・本番DBとの互換性を、`tests/scripts/` でDB保護スクリプトを検証
 
 ### developブランチでのDB運用
 
-`gh-pages`ブランチの`eparts.db`が本番最新データとなる。developで作業する際は以下で同期する:
+`gh-pages`ブランチの`eparts.db`が本番最新データとなる。developで最新データが必要な場合は以下で同期する:
 
 ```bash
 npm run sync:db
 ```
+
+同期したDBは手元での確認用とし、コミットしない（`git restore public/database/eparts.db`で戻せる）。
 
 ## 開発状況
 
@@ -322,7 +333,7 @@ npm run sync:db
 
 - TypeScript型安全性
 - ESLintによる静的解析
-- DB互換性テスト（9件）
+- DB互換性・DB保護テスト（18件）
 - エラーハンドリング
 - ユーザビリティ
 - パフォーマンス最適化
