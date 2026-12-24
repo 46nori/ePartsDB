@@ -5,7 +5,7 @@ import { X, ChevronUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
 interface CategoryEditModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (categories: Category[], deletedCategoryIds: number[]) => void;
+  onSave: (categories: Category[], deletedCategoryIds: number[]) => boolean; // 保存したら true
   categories: Category[];
 }
 
@@ -102,8 +102,9 @@ export const CategoryEditModal: React.FC<CategoryEditModalProps> = ({
       display_order: (index + 1) * 100 // 100, 200, 300... のように設定
     }));
 
-    onSave(updatedCategories, deletedCategoryIds);
-    onClose();
+    if (onSave(updatedCategories, deletedCategoryIds)) {
+      onClose();
+    }
   };
 
   return (

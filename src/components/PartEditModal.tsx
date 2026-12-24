@@ -6,7 +6,7 @@ interface PartEditModalProps {
   part: PartWithInventory | null;
   isOpen: boolean;
   onClose: () => void;
-  onSave: (partId: number, updatedPart: Partial<PartWithInventory>) => void;
+  onSave: (partId: number, updatedPart: Partial<PartWithInventory>) => boolean; // 成功したら true
   categories: Array<{ id: number; name: string }>;
 }
 
@@ -56,8 +56,9 @@ export const PartEditModal: React.FC<PartEditModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(part.id, formData);
-    onClose();
+    if (onSave(part.id, formData)) {
+      onClose();
+    }
   };
 
   const formFields = [

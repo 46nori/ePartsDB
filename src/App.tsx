@@ -9,17 +9,21 @@ import { ActionButtons } from './components/ActionButtons';
 import { DatabaseManager } from './utils/database';
 import { detectEnvironment } from './utils/environment';
 import { PartWithInventory, Category, SearchTab, Environment } from './types';
-import { Database, Server } from 'lucide-react';
+import { AlertTriangle, Database, Server } from 'lucide-react';
 
 function App() {
   const [dbManager] = useState(() => new DatabaseManager());
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [environment] = useState<Environment>(() => detectEnvironment());
+  const [detectedEnvironment] = useState<Environment>(() => detectEnvironment());
+  const [isSampleData, setIsSampleData] = useState(false);
+  // サンプルデータを実際の在庫と誤認して編集しないよう、読み取り専用にする
+  const environment: Environment = isSampleData ? 'remote' : detectedEnvironment;
   const [categories, setCategories] = useState<Category[]>([]);
   const [parts, setParts] = useState<PartWithInventory[]>([]);
   const [activeTab, setActiveTab] = useState<SearchTab>('category');
   const [keyword, setKeyword] = useState('');
+  const [searchedKeyword, setSearchedKeyword] = useState<string | null>(null); // 検索を実行したキーワード（未検索は null）
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(null);
   const [selectedPart, setSelectedPart] = useState<PartWithInventory | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -33,6 +37,7 @@ function App() {
       try {
         setIsLoading(true);
         await dbManager.initialize();
+        setIsSampleData(dbManager.getUseSampleData());
         loadData();
         setHasChanges(dbManager.getHasChanges());
         setIsLoading(false);
@@ -68,6 +73,7 @@ function App() {
   const handleSearch = () => {
     if (activeTab === 'keyword') {
       setParts(dbManager.getPartsWithInventory(undefined, keyword));
+      setSearchedKeyword(keyword);
       setSelectedCategoryId(null);
     }
   };
@@ -76,6 +82,7 @@ function App() {
     setParts(dbManager.getPartsWithInventory(categoryId));
     setSelectedCategoryId(categoryId);
     setKeyword('');
+    setSearchedKeyword(null);
     setActiveTab('category');
   };
 
@@ -83,9 +90,9 @@ function App() {
     // 現在の検索条件に基づいて結果を再取得
     if (selectedCategoryId) {
       setParts(dbManager.getPartsWithInventory(selectedCategoryId));
-    } else if (activeTab === 'keyword') {
-      // キーワード検索タブの場合（キーワード未指定の全検索も含む）
-      setParts(dbManager.getPartsWithInventory(undefined, keyword));
+    } else if (searchedKeyword !== null) {
+      // キーワード検索を実行済みの場合（キーワード未指定の全検索も含む）
+      setParts(dbManager.getPartsWithInventory(undefined, searchedKeyword));
     }
     // どちらでもない場合は結果をクリアしない（現在の状態を維持）
   };
@@ -108,7 +115,7 @@ function App() {
     setIsEditModalOpen(true);
   };
 
-  const handlePartSave = (partId: number, updatedPart: Partial<PartWithInventory>) => {
+  const handlePartSave = (partId: number, updatedPart: Partial<PartWithInventory>): boolean => {
     if (environment === 'local') {
       const success = dbManager.updatePart(partId, updatedPart);
       if (success) {
@@ -125,10 +132,11 @@ function App() {
         
         const newHasChanges = dbManager.getHasChanges();
         setHasChanges(newHasChanges);
-      } else {
-        alert('パーツの更新に失敗しました。');
+        return true;
       }
+      alert('パーツの更新に失敗しました。');
     }
+    return false;
   };
 
   const handlePartDelete = (partId: number) => {
@@ -150,18 +158,18 @@ function App() {
     }
   };
 
-  const handlePartAdd = (newPart: Omit<PartWithInventory, 'id' | 'created_at'>) => {
+  const handlePartAdd = (newPart: Omit<PartWithInventory, 'id' | 'created_at'>): boolean => {
     if (environment === 'local') {
       const success = dbManager.addPart(newPart);
       if (success) {
         refreshSearchResults(); // 検索結果を更新
         const newHasChanges = dbManager.getHasChanges();
         setHasChanges(newHasChanges);
-        setIsAddModalOpen(false);
-      } else {
-        alert('パーツの追加に失敗しました。');
+        return true;
       }
+      alert('パーツの追加に失敗しました。');
     }
+    return false;
   };
 
   const handleUndo = async () => {
@@ -192,6 +200,7 @@ function App() {
   const handleTabChange = (tab: SearchTab) => {
     setActiveTab(tab);
     setKeyword('');
+    setSearchedKeyword(null);
     setSelectedCategoryId(null);
     setParts([]); // タブ切り替え時は検索結果をクリア
   };
@@ -200,18 +209,37 @@ function App() {
     setIsCategoryEditModalOpen(true);
   };
 
-  const handleCategorySave = (updatedCategories: Category[], deletedCategoryIds: number[]) => {
-    if (environment === 'local') {
+  // 削除されるカテゴリと所属パーツの件数を示して確認する
+  const confirmCategoryDeletion = (deletedCategoryIds: number[]): boolean => {
+    if (deletedCategoryIds.length === 0) return true;
+
+    const lines = deletedCategoryIds.map(id => {
+      const name = categories.find(c => c.id === id)?.name ?? `ID ${id}`;
+      return `・${name}（パーツ ${dbManager.getPartsWithInventory(id).length}件）`;
+    });
+    return window.confirm(
+      `次のカテゴリを、所属するパーツと在庫情報ごと削除します。よろしいですか？\n\n${lines.join('\n')}`
+    );
+  };
+
+  const handleCategorySave = (updatedCategories: Category[], deletedCategoryIds: number[]): boolean => {
+    if (environment === 'local' && confirmCategoryDeletion(deletedCategoryIds)) {
       const success = dbManager.updateCategories(updatedCategories, deletedCategoryIds);
       if (success) {
         setCategories(dbManager.getCategories());
-        refreshSearchResults();
+        if (selectedCategoryId && deletedCategoryIds.includes(selectedCategoryId)) {
+          // 表示中のカテゴリが削除された場合は、カテゴリの選択に戻す
+          setSelectedCategoryId(null);
+          setParts([]);
+        } else {
+          refreshSearchResults();
+        }
         setHasChanges(dbManager.getHasChanges());
-        setIsCategoryEditModalOpen(false);
-      } else {
-        alert('カテゴリの更新に失敗しました。');
+        return true;
       }
+      alert('カテゴリの更新に失敗しました。');
     }
+    return false;
   };
 
   if (isLoading) {
@@ -247,7 +275,7 @@ function App() {
                 電子パーツ在庫管理システム
               </h2>
               <p className="text-gray-600 mt-2">
-                環境: {environment === 'local' ? 'ローカル' : 'リモート'} - {
+                環境: {detectedEnvironment === 'local' ? 'ローカル' : 'リモート'} - {
                   environment === 'local'
                   ? '編集・追加・削除が可能です'
                   : '読み取り専用モードです'}
@@ -255,6 +283,16 @@ function App() {
             </div>
           </div>
         </div>
+
+        {isSampleData && (
+          <div role="alert" className="bg-red-50 border border-red-300 rounded-lg p-4 mb-6 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+            <div className="text-sm text-red-800">
+              <p className="font-medium">データベースを読み込めなかったため、サンプルデータを表示しています。</p>
+              <p className="mt-1">実際の在庫ではなく、編集もできません。ページを再読み込みしてください。</p>
+            </div>
+          </div>
+        )}
 
         {/* Action Buttons (Local mode only) */}
         <ActionButtons
@@ -284,8 +322,8 @@ function App() {
             <p className="text-sm text-gray-600">
               {selectedCategoryId
                 ? `カテゴリ: ${categories.find(c => c.id === selectedCategoryId)?.name || 'Unknown'}`
-                : keyword
-                  ? `キーワード: "${keyword}"`
+                : searchedKeyword
+                  ? `キーワード: "${searchedKeyword}"`
                   : '検索結果'} の検索結果: {parts.length}件
             </p>
           </div>
@@ -304,7 +342,7 @@ function App() {
             onPartDelete={handlePartDelete}
           />
         ) : (
-          (selectedCategoryId || keyword) && (
+          (selectedCategoryId || searchedKeyword !== null) && (
             <div className="bg-white rounded-lg shadow-md p-8 text-center text-gray-500">
               <div>
                 <p className="text-lg font-medium text-gray-600 mb-2">検索結果が見つかりませんでした</p>
