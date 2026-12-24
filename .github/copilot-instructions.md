@@ -7,7 +7,7 @@ ePartsDBは、電子パーツの在庫を管理するためのWebアプリケー
 
 ### 技術スタック
 - **フロントエンド**: React 18 + TypeScript + Vite 6
-- **データベース**: SQLite + sql.js 1.14（npmパッケージからWASMをバンドル、`src/utils/sqljs.ts`）
+- **データベース**: SQLite + sql.js 1.17（npmパッケージからWASMをバンドル、`src/utils/sqljs.ts`）
 - **スタイリング**: Tailwind CSS 3
 - **アイコン**: Lucide React 1.x
 - **テスト**: Vitest（`tests/database/`）
