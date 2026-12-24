@@ -26,7 +26,7 @@ sqlite3 empty-eparts.db < schema.sql
 
 ## 本番DB（developブランチ）
 
-`public/database/eparts.db`は`gh-pages`ブランチの本番DBと同期して管理する。
+本番DBは`gh-pages`ブランチの`public/database/eparts.db`。developのDBは過去の時点のコピーなので、最新データで確認したいときだけ同期する（コミットはしない）。
 
 ```bash
 npm run sync:db

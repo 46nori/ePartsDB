@@ -40,11 +40,14 @@ ePartsDBは、電子パーツの在庫を管理するためのWebアプリケー
 - inventory: 在庫情報
 
 データベースファイル（`public/database/eparts.db`）はGitHubで管理され、ブラウザで直接読み込まれる。
-`gh-pages`ブランチのDBが本番最新。developでは `npm run sync:db` で同期する。
+`gh-pages`ブランチのDBが本番最新で、最重要データ。他ブランチのDBで上書きしないこと。
+- developでは `npm run sync:db` で同期できるが、DBはコミットしない
+- `gh-pages`への取り込みは `git merge` ではなく `npm run merge:release` を使う
+- ダウンロードしたDBの反映は `npm run import:db` を使う
 
 ### 開発コマンド
 - `npm run dev` - 開発サーバー
-- `npm test` - DB互換性テスト
+- `npm test` - DB互換性・DB保護テスト
 - `npm run lint` - ESLint
 - `npm run sync:db` - gh-pagesからeparts.dbを同期
 - `npm run build` - 本番ビルド

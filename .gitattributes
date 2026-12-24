@@ -1,6 +1,8 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 
-# Database merge strategy: keep current branch's database when merging from main
-# This protects personal database from being overwritten by main's template database
+# NOTE: merge=ours alone does NOT protect the database. It needs
+# `git config merge.ours.driver true`, and even then git overwrites the DB without
+# a conflict when only the merged branch changed it.
+# Always merge into gh-pages with `npm run merge:release` (CI verifies the result).
 public/database/eparts.db merge=ours

@@ -154,6 +154,7 @@ Thumbs.db
 *.db.backup
 *.sqlite.bak
 *.sqlite.backup
+.db-backup/
 
 # Development and testing files
 test-results/

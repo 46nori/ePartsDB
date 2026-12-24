@@ -37,7 +37,7 @@
 # 1. 機能開発
 git checkout develop
 git pull origin develop
-npm run sync:db  # 必要に応じてgh-pagesの最新DBを同期
+npm run sync:db  # 必要に応じてgh-pagesの最新DBを同期（DBはコミットしない）
 # ... 開発作業 ...
 
 # 2. テスト確認
@@ -70,18 +70,24 @@ git push origin v1.x.x
 ```bash
 # 1. 最新機能を取り込み（必要時）
 git checkout gh-pages
-git merge main  # 安定版を取り込み
+npm run merge:release  # 安定版を取り込み（DBはgh-pages側を維持）
 git push origin gh-pages
 
 # 2. データベース更新（日常運用）
 git checkout gh-pages
 # ローカルでデータ編集後...
-cp ~/Downloads/eparts.db public/database/eparts.db
+npm run import:db  # ダウンロードしたDBを検査して取り込む
 git add public/database/eparts.db
 git commit -m "在庫データ更新: [変更内容]"
 git push origin gh-pages
 # → 自動デプロイ実行
 ```
+
+`gh-pages`のDBが唯一の正であり、次の点を守る。
+
+- 在庫の編集は`gh-pages`ブランチで行う（他のブランチのDBは古い）
+- `gh-pages`への取り込みに`git merge`を直接使わない。取り込み元だけがDBを変更していると、`.gitattributes`の`merge=ours`があっても警告なしで上書きされる
+- DBが上書きされたままプッシュした場合は、CIの`scripts/check-db-merge.sh`がデプロイ前に停止し、復元手順を表示する
 
 ## GitHub Actions設定
 
@@ -95,10 +101,11 @@ git push origin gh-pages
 
 1. `npm ci`
 2. `npm run lint`
-3. `git fetch origin gh-pages:gh-pages`（DB同期テスト用）
-4. `npm test`
-5. `npm run build`
-6. （`gh-pages`のみ）GitHub Pagesへデプロイ
+3. （`gh-pages`のみ）DBがマージで書き換わっていないかの検査
+4. `git fetch origin gh-pages`（DB互換性テスト用）
+5. `npm test`
+6. `npm run build`
+7. （`gh-pages`のみ）GitHub Pagesへデプロイ
 
 実行環境: Node.js 22
 
@@ -107,7 +114,7 @@ git push origin gh-pages
 #### `develop` ブランチ
 
 - **早期エラー検出**: 開発段階でのlint・ビルドエラーを即座に発見
-- **DB互換性検証**: gh-pagesの`eparts.db`との同期テストを実行
+- **DB互換性検証**: gh-pagesの`eparts.db`が開発中のコードで読めることをテスト
 - **開発効率**: 壊れたコードがmainに到達するリスクを最小化
 
 #### `main` ブランチ
@@ -141,7 +148,7 @@ git push origin gh-pages
 2. **安全なリリース**: developでテスト後mainにマージする安全な流れ
 3. **柔軟な更新**: 機能更新とDB更新を独立して実行可能
 4. **品質保証**: lint・DBテスト・ビルドによる段階的検証
-5. **安全性**: 個人データがdevelop/mainブランチに混入しない（`sync:db`は任意）
+5. **安全性**: 本番DBはgh-pagesだけで更新し、取り込み時も維持する（develop/mainにも過去の時点の在庫データが含まれ、公開される点に注意）
 6. **自動化**: gh-pagesプッシュで自動デプロイ
 7. **バックアップ**: 個人DBもGitで履歴管理
 
