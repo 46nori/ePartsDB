@@ -8,7 +8,7 @@ vi.mock('../../src/utils/sqljs', async () => ({
 
 import { DatabaseManager } from '../../src/utils/database'
 
-describe('DatabaseManager undo', () => {
+describe('DatabaseManager', () => {
   let manager: DatabaseManager
   let partId: number
   let original: number
@@ -28,7 +28,10 @@ describe('DatabaseManager undo', () => {
     partId = part.id
     original = part.quantity
   })
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
 
   it('returns to the loaded state when nothing was synced', async () => {
     manager.updateInventoryQuantity(partId, original + 1)
@@ -57,5 +60,31 @@ describe('DatabaseManager undo', () => {
     expect(manager.getHasChanges()).toBe(true)
     await manager.resetDatabase()
     expect(quantity()).toBe(original)
+  })
+
+  it('treats % and _ in keywords as ordinary characters', () => {
+    const add = (name: string) => manager.addPart({ name, category_id: 1, quantity: 0 })
+    add('zz%50')
+    add('zz_50')
+    add('zz\\50')
+    add('zzx50')
+    const names = (keyword: string, categoryId?: number) =>
+      manager.getPartsWithInventory(categoryId, keyword).map((part) => part.name)
+
+    expect(names('zz%5')).toEqual(['zz%50'])
+    expect(names('zz_5')).toEqual(['zz_50'])
+    expect(names('zz\\5')).toEqual(['zz\\50'])
+    expect(names('zz_5', 1)).toEqual(['zz_50'])
+    expect(names('ZZ')).toHaveLength(4)
+  })
+
+  it('does not report sample data as saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }))
+    const fallback = new DatabaseManager()
+    await fallback.initialize()
+    expect(fallback.getUseSampleData()).toBe(true)
+    expect(await fallback.downloadDatabase()).toBe(false)
   })
 })
