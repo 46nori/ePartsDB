@@ -8,6 +8,10 @@ import { getSqlJs } from '../helpers/sqlite'
 const ROOT = path.resolve(import.meta.dirname, '../..')
 const DB = 'public/database/eparts.db'
 
+// Node.js には終了処理中にまれに停止する不具合がある(nodejs/node#54918)。
+// spawnSync の待機中は Vitest の testTimeout が働かないため、ここで打ち切る。
+const COMMAND_TIMEOUT_MS = 15_000
+
 // 使い捨ての Git リポジトリで検証し、実際のリポジトリには触れない
 describe('DB protection scripts', () => {
   let repo: string
@@ -16,7 +20,17 @@ describe('DB protection scripts', () => {
   const run = (command: string, ...args: string[]) => {
     const env = { ...process.env }
     for (const key of Object.keys(env)) if (key.startsWith('GIT_')) delete env[key]
-    const result = spawnSync(command, args, { cwd: repo, encoding: 'utf8', env })
+    const result = spawnSync(command, args, {
+      cwd: repo,
+      encoding: 'utf8',
+      env,
+      timeout: COMMAND_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+    })
+    if (result.error) {
+      const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+      throw new Error(`${[command, ...args].join(' ')}: ${result.error.message}\n${output}`)
+    }
     return { status: result.status, output: result.stdout + result.stderr }
   }
   const git = (...args: string[]) => {

@@ -343,6 +343,7 @@ npm run sync:db
 
 - **データベース読み込めない**: `public/database/eparts.db`の存在確認。本番ビルドではブラウザコンソールに`console.warn`でフォールバック通知が出る。開発時は`devLog`で詳細ログを確認
 - **developのDBが古い**: `npm run sync:db`でgh-pagesから同期後、`npm test`で確認
+- **GitHub Actionsがテスト中に停止・時間切れになる**: Node.jsが終了処理中にまれに停止する既知の不具合（[nodejs/node#54918](https://github.com/nodejs/node/issues/54918)）の可能性がある。Actionsの「Re-run jobs」で再実行する
 - **GitHub Actions失敗**: Actionsタブでエラーログ確認。ローカルで`npm run lint && npm test && npm run build`を実行
 
 ## ライセンス
